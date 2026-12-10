@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChainPulse | IoT & Cloud Supply Chain Control Center</title>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Font Awesome 6 CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Tailwind Configuration -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#141c2f',
+              900: '#0b1120',
+              950: '#060a14',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    /* Animated Route Dash */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .route-animated {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+
+    /* Pulse Ring for Active Hubs */
+    @keyframes hubPing {
+      0% { transform: scale(1); opacity: 0.8; }
+      75%, 100% { transform: scale(2.4); opacity: 0; }
+    }
+    .hub-ping {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: hubPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    /* Glass Panel Effect */
+    .glass-card {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.55);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-cyan-500 selection:text-slate-950 overflow-x-hidden">
+
+  <!-- Toast / Alert Notification Banner (No alert() used) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Main App Wrapper -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Top Bar -->
+    <header class="lg:hidden flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <i class="fa-solid fa-satellite-dish text-slate-950 text-base"></i>
+        </div>
+        <div>
+          <span class="font-bold text-base tracking-tight text-white">ChainPulse</span>
+          <span class="block text-[10px] font-mono text-cyan-400 uppercase tracking-widest">IoT & Cloud SCM</span>
+        </div>
+      </div>
+      <button id="mobile-menu-btn" class="p-2.5 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+        <i class="fa-solid fa-bars text-lg"></i>
+      </button>
+    </header>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-68 bg-slate-900/95 backdrop-blur-xl border-r border-slate-800/80 transform -translate-x-full lg:translate-x-0 lg:static lg:flex lg:flex-col lg:w-72 transition-transform duration-300 ease-in-out">
+      <!-- Brand Header -->
+      <div class="p-6 border-b border-slate-800/80 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/25">
+            <i class="fa-solid fa-network-wired text-slate-950 text-lg"></i>
+          </div>
+          <div>
+            <h1 class="font-extrabold text-lg tracking-tight text-white">ChainPulse</h1>
+            <p class="text-[11px] font-mono text-cyan-400 tracking-wider">IoT • CLOUD LOGISTICS</p>
+          </div>
+        </div>
+        <button id="close-sidebar-btn" class="lg:hidden p-2 text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 px-4 py-5 space-y-1.5 overflow-y-auto">
+        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">Command Modules</p>
+        
+        <button data-nav="overview" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 transition">
+          <i class="fa-solid fa-chart-line w-5 text-center"></i>
+          <span>Dashboard Overview</span>
+        </button>
+
+        <button data-nav="fleet" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
+          <i class="fa-solid fa-route w-5 text-center"></i>
+          <span>Live Fleet & IoT Tracking</span>
+          <span class="ml-auto text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">LIVE</span>
+        </button>
+
+        <button data-nav="coldchain" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
+          <i class="fa-solid fa-temperature-low w-5 text-center"></i>
+          <span>Cold Chain Telemetry</span>
+        </button>
+
+        <button data-nav="cloud" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
+          <i class="fa-solid fa-cloud-arrow-up w-5 text-center"></i>
+          <span>Cloud Nodes & APIs</span>
+        </button>
+
+        <button data-nav="alerts" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition">
+          <i class="fa-solid fa-bell w-5 text-center"></i>
+          <span>Alerts & Analytics</span>
+          <span id="alert-badge" class="ml-auto text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400">2</span>
+        </button>
+      </nav>
+
+      <!-- Edge & Cloud Quick Status Box -->
+      <div class="p-4 m-4 rounded-2xl bg-slate-950/80 border border-slate-800">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            AWS IoT Core + MQTT
+          </span>
+          <span class="text-[11px] font-mono text-emerald-400">99.98%</span>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed mb-3">
+          Edge gateways streaming encrypted TLS 1.3 telemetry packets every 2.0s.
+        </p>
+        <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+          <div class="bg-gradient-to-r from-cyan-400 to-emerald-400 h-full w-[94%] rounded-full"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+
+      <!-- Top Control Header -->
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-2 border-b border-slate-800/80">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h2 id="page-title" class="text-xl sm:text-2xl font-bold text-white tracking-tight">Global Supply Chain Command Center</h2>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <span id="stream-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span id="stream-status-text">STREAMING</span>
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">Real-time asset visibility, cold-chain IoT sensors, and multi-region cloud ingestion.</p>
+        </div>
+
+        <!-- Simulation Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="toggle-stream-btn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium border border-slate-700 flex items-center gap-2 transition shadow-sm">
+            <i id="stream-icon" class="fa-solid fa-pause text-cyan-400"></i>
+            <span id="stream-btn-label">Pause Live Stream</span>
+          </button>
+
+          <button id="simulate-anomaly-btn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition shadow-lg shadow-rose-500/20">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Simulate Anomaly</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top 4 KPI Summary Cards -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- KPI 1: Active Shipments -->
+        <div class="glass-card rounded-2xl p-5 hover:border-cyan-500/40 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Active Shipments</span>
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+              <i class="fa-solid fa-ship text-lg"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2.5">
+            <span id="kpi-shipments" class="text-2xl sm:text-3xl font-extrabold text-white font-mono">1,284</span>
+            <span class="text-xs font-medium text-emerald-400 flex items-center gap-1">
+              <i class="fa-solid fa-arrow-trend-up"></i> +6.4%
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1.5">Sea, Air & Cold-Chain Freight</p>
+        </div>
+
+        <!-- KPI 2: IoT Sensors Online -->
+        <div class="glass-card rounded-2xl p-5 hover:border-emerald-500/40 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">IoT Sensors Online</span>
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i class="fa-solid fa-microchip text-lg"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2.5">
+            <span id="kpi-sensors-pct" class="text-2xl sm:text-3xl font-extrabold text-white font-mono">99.4%</span>
+            <span id="kpi-sensors-count" class="text-xs font-mono text-slate-300 bg-slate-800 px-2 py-0.5 rounded-lg">4,820 active</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1.5">LoRaWAN, 5G NB-IoT & BLE Beacons</p>
+        </div>
+
+        <!-- KPI 3: Cold Chain Compliance -->
+        <div class="glass-card rounded-2xl p-5 hover:border-sky-500/40 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Cold Chain Compliance</span>
+            <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+              <i class="fa-solid fa-snowflake text-lg"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2.5">
+            <span id="kpi-cold-chain" class="text-2xl sm:text-3xl font-extrabold text-white font-mono">98.7%</span>
+            <span id="kpi-cold-status" class="text-xs font-medium text-sky-400">Optimal SLA</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1.5">Pharma & Perishables (2°C – 8°C)</p>
+        </div>
+
+        <!-- KPI 4: Cloud Sync Latency -->
+        <div class="glass-card rounded-2xl p-5 hover:border-indigo-500/40 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Cloud Sync Latency</span>
+            <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+              <i class="fa-solid fa-cloud-bolt text-lg"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2.5">
+            <span id="kpi-latency" class="text-2xl sm:text-3xl font-extrabold text-white font-mono">24ms</span>
+            <span class="text-xs font-mono text-indigo-300 bg-indigo-500/20 px-2 py-0.5 rounded-lg">MQTT / TLS</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1.5">Edge-to-Cloud Digital Twin Sync</p>
+        </div>
+      </section>
+
+      <!-- Interactive Map & Live IoT Sensor Telemetry Grid -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        
+        <!-- Interactive Global Route Visualizer (7 cols) -->
+        <div class="xl:col-span-7 glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-earth-americas text-cyan-400"></i>
+                Interactive Live Shipment & IoT Route Map
+              </h3>
+              <p class="text-xs text-slate-400">Click any global logistics hub or moving cargo unit to inspect live IoT telemetry.</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-mono">
+              <span class="flex items-center gap-1.5 text-cyan-400"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> Sea/Air Hub</span>
+              <span class="flex items-center gap-1.5 text-amber-400"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Active Cargo</span>
+            </div>
+          </div>
+
+          <!-- Responsive Interactive SVG Map -->
+          <div class="relative w-full rounded-xl bg-slate-950 border border-slate-800/90 overflow-hidden">
+            <svg id="logistics-map" viewBox="0 0 800 400" class="w-full h-auto block select-none">
+              <defs>
+                <!-- Grid Pattern -->
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.7" />
+                </pattern>
+                <!-- Glow Filter -->
+                <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                </filter>
+              </defs>
+
+              <!-- Background Grid -->
+              <rect width="800" height="400" fill="#060a14" />
+              <rect width="800" height="400" fill="url(#grid)" />
+
+              <!-- Stylized Stylized Continents Silhouettes -->
+              <g fill="#0f172a" stroke="#1e293b" stroke-width="1.2">
+                <!-- North America -->
+                <path d="M 70,70 L 210,60 L 245,130 L 195,195 L 145,205 L 110,165 Z" />
+                <!-- South America -->
+                <path d="M 210,225 L 275,245 L 260,345 L 220,365 L 195,295 Z" />
+                <!-- Europe -->
+                <path d="M 355,65 L 455,55 L 475,120 L 415,140 L 365,125 Z" />
+                <!-- Africa -->
+                <path d="M 365,150 L 455,150 L 485,235 L 440,320 L 395,305 L 365,215 Z" />
+                <!-- Asia -->
+                <path d="M 480,65 L 700,65 L 725,180 L 635,225 L 555,205 L 490,145 Z" />
+                <!-- Australia -->
+                <path d="M 635,265 L 725,265 L 735,330 L 650,340 Z" />
+              </g>
+
+              <!-- Supply Chain Corridor Paths -->
+              <g fill="none" stroke-width="2">
+                <!-- New York <-> Rotterdam -->
+                <path id="route-ny-rtm" d="M 195,135 Q 290,85 395,105" stroke="#0284c7" stroke-opacity="0.45" />
+                <path d="M 195,135 Q 290,85 395,105" stroke="#38bdf8" class="route-animated" />
+
+                <!-- Rotterdam <-> Alexandria -->
+                <path id="route-rtm-alx" d="M 395,105 Q 415,140 435,165" stroke="#0284c7" stroke-opacity="0.45" />
+                <path d="M 395,105 Q 415,140 435,165" stroke="#38bdf8" class="route-animated" />
+
+                <!-- Alexandria <-> Dubai -->
+                <path id="route-alx-dxb" d="M 435,165 Q 475,175 510,180" stroke="#0d9488" stroke-opacity="0.45" />
+                <path d="M 435,165 Q 475,175 510,180" stroke="#2dd4bf" class="route-animated" />
+
+                <!-- Dubai <-> Singapore -->
+                <path id="route-dxb-sin" d="M 510,180 Q 575,215 635,220" stroke="#0d9488" stroke-opacity="0.45" />
+                <path d="M 510,180 Q 575,215 635,220" stroke="#2dd4bf" class="route-animated" />
+              </g>
+
+              <!-- Moving Cargo Markers (Updated via JS) -->
+              <g id="moving-cargo-layer"></g>
+
+              <!-- Interactive Hub Nodes -->
+              <g id="hub-nodes-layer">
+                <!-- New York -->
+                <g class="hub-node cursor-pointer" data-hub="NYC">
+                  <circle cx="195" cy="135" r="10" fill="#06b6d4" fill-opacity="0.25" class="hub-ping" />
+                  <circle cx="195" cy="135" r="6" fill="#06b6d4" stroke="#0f172a" stroke-width="2" filter="url(#glow)" />
+                  <text x="195" y="120" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="Inter" font-weight="600">New York</text>
+                </g>
+
+                <!-- Rotterdam -->
+                <g class="hub-node cursor-pointer" data-hub="RTM">
+                  <circle cx="395" cy="105" r="10" fill="#06b6d4" fill-opacity="0.25" class="hub-ping" />
+                  <circle cx="395" cy="105" r="6" fill="#06b6d4" stroke="#0f172a" stroke-width="2" filter="url(#glow)" />
+                  <text x="395" y="90" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="Inter" font-weight="600">Rotterdam</text>
+                </g>
+
+                <!-- Alexandria -->
+                <g class="hub-node cursor-pointer" data-hub="ALX">
+                  <circle cx="435" cy="165" r="11" fill="#10b981" fill-opacity="0.3" class="hub-ping" />
+                  <circle cx="435" cy="165" r="6.5" fill="#10b981" stroke="#0f172a" stroke-width="2" filter="url(#glow)" />
+                  <text x="415" y="185" text-anchor="middle" fill="#6ee7b7" font-size="11" font-family="Inter" font-weight="700">Alexandria</text>
+                </g>
+
+                <!-- Dubai -->
+                <g class="hub-node cursor-pointer" data-hub="DXB">
+                  <circle cx="510" cy="180" r="10" fill="#06b6d4" fill-opacity="0.25" class="hub-ping" />
+                  <circle cx="510" cy="180" r="6" fill="#06b6d4" stroke="#0f172a" stroke-width="2" filter="url(#glow)" />
+                  <text x="515" y="165" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="Inter" font-weight="600">Dubai</text>
+                </g>
+
+                <!-- Singapore -->
+                <g class="hub-node cursor-pointer" data-hub="SIN">
+                  <circle cx="635" cy="220" r="10" fill="#06b6d4" fill-opacity="0.25" class="hub-ping" />
+                  <circle cx="635" cy="220" r="6" fill="#06b6d4" stroke="#0f172a" stroke-width="2" filter="url(#glow)" />
+                  <text x="640" y="240" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="Inter" font-weight="600">Singapore</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Selected Hub / Container Quick Strip -->
+          <div class="mt-4 p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                <i class="fa-solid fa-location-crosshairs"></i>
+              </div>
+              <div>
+                <p class="text-xs text-slate-400">Selected Edge Hub / Active Node</p>
+                <p id="selected-hub-title" class="text-sm font-bold text-white">Alexandria Port Gateway (EG-ALX-01)</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-mono">
+              <div>
+                <span class="text-slate-400 block">Gateway Load</span>
+                <span id="hub-load" class="text-cyan-400 font-semibold">1,420 msg/s</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block">Active Containers</span>
+                <span id="hub-containers" class="text-emerald-400 font-semibold">342 Units</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live IoT Sensor Telemetry Inspector (5 cols) -->
+        <div class="xl:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-wave-square text-emerald-400"></i>
+                  Live IoT Container Telemetry
+                </h3>
+                <p class="text-xs text-slate-400">Real-time MQTT sensor stream from selected unit</p>
+              </div>
+              <select id="container-selector" class="bg-slate-900 border border-slate-700 text-xs font-mono text-cyan-300 rounded-xl px-3 py-2 focus:outline-none focus:border-cyan-500">
+                <option value="SHP-9042">SHP-9042 (Pharma Cold)</option>
+                <option value="SHP-9045">SHP-9045 (Electronics)</option>
+                <option value="SHP-9048">SHP-9048 (Fresh Produce)</option>
+                <option value="SHP-9051">SHP-9051 (Medical Devices)</option>
+              </select>
+            </div>
+
+            <!-- 4 Sensor Metric Gauges -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+              <!-- Temperature -->
+              <div id="card-temp" class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 transition">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                  <span>Temperature</span>
+                  <i class="fa-solid fa-temperature-half text-cyan-400"></i>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span id="sensor-temp" class="text-xl font-bold font-mono text-white">4.2°C</span>
+                  <span id="sensor-temp-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400">SAFE</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                  <div id="bar-temp" class="bg-cyan-400 h-full rounded-full transition-all duration-500" style="width: 42%"></div>
+                </div>
+              </div>
+
+              <!-- Humidity -->
+              <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                  <span>Humidity</span>
+                  <i class="fa-solid fa-droplet text-sky-400"></i>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span id="sensor-humidity" class="text-xl font-bold font-mono text-white">54%</span>
+                  <span class="text-[10px] font-mono text-slate-400">RH</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                  <div id="bar-humidity" class="bg-sky-400 h-full rounded-full transition-all duration-500" style="width: 54%"></div>
+                </div>
+              </div>
+
+              <!-- Vibration / Shock -->
+              <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                  <span>Vibration / Shock</span>
+                  <i class="fa-solid fa-bolt text-amber-400"></i>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span id="sensor-vibration" class="text-xl font-bold font-mono text-white">0.18 G</span>
+                  <span class="text-[10px] font-mono text-emerald-400">STABLE</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                  <div id="bar-vibration" class="bg-amber-400 h-full rounded-full transition-all duration-500" style="width: 18%"></div>
+                </div>
+              </div>
+
+              <!-- IoT Tracker Battery -->
+              <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                  <span>Tracker Battery</span>
+                  <i class="fa-solid fa-battery-three-quarters text-emerald-400"></i>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span id="sensor-battery" class="text-xl font-bold font-mono text-white">92%</span>
+                  <span class="text-[10px] font-mono text-slate-400">~48d left</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                  <div id="bar-battery" class="bg-emerald-400 h-full rounded-full transition-all duration-500" style="width: 92%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real-Time Streaming Temperature Waveform Chart -->
+          <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-slate-300">Real-Time Temperature Stream (°C)</span>
+              <span id="last-packet-time" class="text-[11px] font-mono text-cyan-400">Packet: Just now</span>
+            </div>
+            <svg id="telemetry-chart" viewBox="0 0 360 95" class="w-full h-24 overflow-visible">
+              <!-- Threshold line -->
+              <line x1="0" y1="25" x2="360" y2="25" stroke="#f43f5e" stroke-width="1" stroke-dasharray="4 4" stroke-opacity="0.6" />
+              <text x="356" y="20" text-anchor="end" fill="#fb7185" font-size="9" font-family="JetBrains Mono">Max 8.0°C</text>
+              
+              <!-- Area & Line Paths updated dynamically -->
+              <path id="chart-area" fill="rgba(6, 182, 212, 0.14)" d="" />
+              <path id="chart-line" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Shipment Tracking Table + Cloud Architecture Panel -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+        <!-- Live Shipment Tracking Table (8 cols) -->
+        <div class="xl:col-span-8 glass-card rounded-2xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-boxes-stacked text-cyan-400"></i>
+                Active IoT Shipment Manifest
+              </h3>
+              <p class="text-xs text-slate-400">Filter and inspect container telemetry synchronized with cloud ledger.</p>
+            </div>
+
+            <!-- Search Input -->
+            <div class="relative w-full sm:w-64">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="shipment-search" type="text" placeholder="Search ID, Route, Device..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <!-- Status Filter Pills -->
+          <div class="flex flex-wrap gap-2 mb-4">
+            <button data-filter="All" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500 text-slate-950 font-semibold transition">All</button>
+            <button data-filter="In Transit" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">In Transit</button>
+            <button data-filter="Temperature Alert" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Temperature Alert</button>
+            <button data-filter="Customs Hold" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Customs Hold</button>
+            <button data-filter="Delivered" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Delivered</button>
+          </div>
+
+          <!-- Responsive Table Wrapper -->
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900/90 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                  <th class="py-3 px-4">Shipment ID</th>
+                  <th class="py-3 px-4">Route</th>
+                  <th class="py-3 px-4">IoT Device</th>
+                  <th class="py-3 px-4">Temp / Hum</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4">ETA</th>
+                </tr>
+              </thead>
+              <tbody id="shipments-tbody" class="divide-y divide-slate-800/80 text-xs">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Cloud Architecture & Edge Gateway Status Panel (4 cols) -->
+        <div class="xl:col-span-4 glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-server text-indigo-400"></i>
+                Cloud & Edge Infrastructure
+              </h3>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">MULTI-CLOUD</span>
+            </div>
+
+            <!-- Cloud Services Status Cards -->
+            <div class="space-y-3 mb-4">
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                    <i class="fa-brands fa-aws text-base"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-semibold text-white">AWS IoT Core Ingestion</p>
+                    <p id="cloud-ingestion-rate" class="text-[11px] font-mono text-slate-400">18,450 messages/sec</p>
+                  </div>
+                </div>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center">
+                    <i class="fa-solid fa-cloud text-sm"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-semibold text-white">Azure Digital Twins Sync</p>
+                    <p class="text-[11px] font-mono text-slate-400">State Graph: Synchronized</p>
+                  </div>
+                </div>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                    <i class="fa-solid fa-shield-halved text-sm"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-semibold text-white">MQTT Broker & Blockchain Log</p>
+                    <p class="text-[11px] font-mono text-slate-400">Zero Packet Loss • TLS 1.3</p>
+                  </div>
+                </div>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Edge Gateway Stream Console -->
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-mono font-semibold text-slate-400 uppercase">Edge Gateway Sync Logs</span>
+              <span class="text-[10px] font-mono text-emerald-400">● LIVE</span>
+            </div>
+            <div id="cloud-logs" class="space-y-1.5 font-mono text-[11px] text-slate-300 max-h-40 overflow-y-auto pr-1">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Application Logic & Live Telemetry Simulation -->
+  <script>
+    // ==========================================
+    // 1. INITIAL STATE & MOCK DATASET
+    // ==========================================
+    let isStreaming = true;
+    let currentFilter = 'All';
+    let searchQuery = '';
+    let selectedContainerId = 'SHP-9042';
+    let activeAlertsCount = 2;
+
+    // Hub Metadata
+    const hubsData = {
+      NYC: { name: 'New York Port Hub (US-NYC-04)', load: '1,890 msg/s', containers: '418 Units' },
+      RTM: { name: 'Rotterdam Europort Edge (NL-RTM-02)', load: '2,340 msg/s', containers: '512 Units' },
+      ALX: { name: 'Alexandria Port Gateway (EG-ALX-01)', load: '1,420 msg/s', containers: '342 Units' },
+      DXB: { name: 'Jebel Ali Smart Hub (AE-DXB-03)', load: '2,110 msg/s', containers: '489 Units' },
+      SIN: { name: 'Singapore Maritime Cloud (SG-SIN-01)', load: '2,760 msg/s', containers: '623 Units' }
+    };
+
+    // Shipments Dataset
+    const shipments = [
+      {
+        id: 'SHP-9042',
+        route: 'Alexandria → Rotterdam',
+        cargo: 'Pharma Vaccines',
+        device: 'IOT-TAG-881A',
+        temp: 4.2,
+        humidity: 54,
+        vibration: 0.18,
+        battery: 92,
+        status: 'In Transit',
+        eta: '14h 20m',
+        history: [4.1, 4.3, 4.0, 4.2, 4.4, 4.1, 4.2, 4.3, 4.2]
+      },
+      {
+        id: 'SHP-9045',
+        route: 'Singapore → Dubai',
+        cargo: 'Semiconductors',
+        device: 'IOT-TAG-409C',
+        temp: 21.5,
+        humidity: 41,
+        vibration: 0.12,
+        battery: 88,
+        status: 'In Transit',
+        eta: '1d 06h',
+        history: [21.2, 21.4, 21.6, 21.5, 21.3, 21.5, 21.7, 21.4, 21.5]
+      },
+      {
+        id: 'SHP-9048',
+        route: 'Rotterdam → New York',
+        cargo: 'Organic Dairy',
+        device: 'IOT-TAG-772B',
+        temp: 8.9,
+        humidity: 68,
+        vibration: 0.45,
+        battery: 79,
+        status: 'Temperature Alert',
+        eta: '2d 11h',
+        history: [5.2, 5.8, 6.4, 7.1, 7.8, 8.3, 8.6, 8.8, 8.9]
+      },
+      {
+        id: 'SHP-9051',
+        route: 'Dubai → Alexandria',
+        cargo: 'Surgical Robotics',
+        device: 'IOT-TAG-119F',
+        temp: 18.0,
+        humidity: 45,
+        vibration: 0.09,
+        battery: 96,
+        status: 'Customs Hold',
+        eta: '06h 45m',
+        history: [18.1, 18.0, 17.9, 18.0, 18.2, 18.0, 17.9, 18.1, 18.0]
+      },
+      {
+        id: 'SHP-9056',
+        route: 'New York → Rotterdam',
+        cargo: 'Biotech Reagents',
+        device: 'IOT-TAG-554E',
+        temp: 3.6,
+        humidity: 50,
+        vibration: 0.14,
+        battery: 84,
+        status: 'Delivered',
+        eta: 'Arrived',
+        history: [3.5, 3.6, 3.7, 3.6, 3.5, 3.6, 3.7, 3.6, 3.6]
+      },
+      {
+        id: 'SHP-9060',
+        route: 'Alexandria → Singapore',
+        cargo: 'Fresh Citrus Cold',
+        device: 'IOT-TAG-993D',
+        temp: 5.1,
+        humidity: 62,
+        vibration: 0.22,
+        battery: 91,
+        status: 'In Transit',
+        eta: '3d 18h',
+        history: [5.0, 5.1, 5.2, 5.0, 4.9, 5.1, 5.2, 5.0, 5.1]
+      }
+    ];
+
+    // Moving Cargo Coordinates for Animation on SVG Map
+    const movingVessels = [
+      { id: 'SHP-9042', x1: 435, y1: 165, x2: 395, y2: 105, progress: 0.35, color: '#22d3ee' },
+      { id: 'SHP-9045', x1: 635, y1: 220, x2: 510, y2: 180, progress: 0.62, color: '#34d399' },
+      { id: 'SHP-9048', x1: 395, y1: 105, x2: 195, y2: 135, progress: 0.48, color: '#fb7185' }
+    ];
+
+    // ==========================================
+    // 2. UI RENDERING FUNCTIONS
+    // ==========================================
+
+    // Toast Notification Helper (Replaces alert())
+    function showToast(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'danger'
+        ? 'bg-rose-950/95 border-rose-500/60 text-rose-100'
+        : 'bg-slate-900/95 border-cyan-500/50 text-slate-100';
+      const icon = type === 'danger'
+        ? '<i class="fa-solid fa-triangle-exclamation text-rose-400 text-base"></i>'
+        : '<i class="fa-solid fa-circle-info text-cyan-400 text-base"></i>';
+
+      toast.className = `pointer-events-auto p-3.5 rounded-xl border shadow-2xl backdrop-blur-md flex items-start gap-3 transition-all duration-300 ${colors}`;
+      toast.innerHTML = `
+        <div class="mt-0.5">${icon}</div>
+        <div class="flex-1 min-w-0">
+          <p class="text-xs font-bold">${title}</p>
+          <p class="text-[11px] opacity-85 mt-0.5">${message}</p>
+        </div>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // Render Shipment Table
+    function renderShipmentsTable() {
+      const tbody = document.getElementById('shipments-tbody');
+      const filtered = shipments.filter(item => {
+        const matchesFilter = currentFilter === 'All' || item.status === currentFilter;
+        const q = searchQuery.toLowerCase();
+        const matchesSearch = item.id.toLowerCase().includes(q) ||
+                              item.route.toLowerCase().includes(q) ||
+                              item.device.toLowerCase().includes(q) ||
+                              item.cargo.toLowerCase().includes(q);
+        return matchesFilter && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-slate-500 text-xs">
+              No shipments match the selected filter criteria.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        let badgeStyle = 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
+        if (s.status === 'Temperature Alert') badgeStyle = 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse';
+        if (s.status === 'Delivered') badgeStyle = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+        if (s.status === 'Customs Hold') badgeStyle = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+
+        const isSelected = s.id === selectedContainerId ? 'bg-slate-800/60' : 'hover:bg-slate-900/60';
+
+        return `
+          <tr onclick="selectContainer('${s.id}')" class="cursor-pointer transition ${isSelected}">
+            <td class="py-3 px-4 font-mono font-semibold text-white">
+              ${s.id}
+              <span class="block text-[10px] font-sans font-normal text-slate-400">${s.cargo}</span>
+            </td>
+            <td class="py-3 px-4 text-slate-300">${s.route}</td>
+            <td class="py-3 px-4 font-mono text-cyan-400">${s.device}</td>
+            <td class="py-3 px-4 font-mono">
+              <span class="${s.status === 'Temperature Alert' ? 'text-rose-400 font-bold' : 'text-slate-200'}">${s.temp.toFixed(1)}°C</span>
+              <span class="text-slate-500"> / ${s.humidity}%</span>
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${badgeStyle}">
+                ${s.status}
+              </span>
+            </td>
+            <td class="py-3 px-4 font-mono text-slate-300">${s.eta}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Update Sensor Inspector & SVG Waveform Chart
+    function updateSensorInspector() {
+      const container = shipments.find(s => s.id === selectedContainerId) || shipments[0];
+      
+      document.getElementById('sensor-temp').textContent = `${container.temp.toFixed(1)}°C`;
+      document.getElementById('sensor-humidity').textContent = `${container.humidity}%`;
+      document.getElementById('sensor-vibration').textContent = `${container.vibration.toFixed(2)} G`;
+      document.getElementById('sensor-battery').textContent = `${container.battery}%`;
+
+      // Progress bars
+      const tempPct = Math.min(100, Math.max(5, (container.temp / 25) * 100));
+      document.getElementById('bar-temp').style.width = `${tempPct}%`;
+      document.getElementById('bar-humidity').style.width = `${container.humidity}%`;
+      document.getElementById('bar-vibration').style.width = `${Math.min(100, container.vibration * 100)}%`;
+      document.getElementById('bar-battery').style.width = `${container.battery}%`;
+
+      // Alert styling on temperature card
+      const tempBadge = document.getElementById('sensor-temp-badge');
+      const cardTemp = document.getElementById('card-temp');
+      const barTemp = document.getElementById('bar-temp');
+
+      if (container.status === 'Temperature Alert' || container.temp > 8.0 && container.id !== 'SHP-9045' && container.id !== 'SHP-9051') {
+        tempBadge.textContent = 'EXCURSION';
+        tempBadge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300';
+        cardTemp.classList.add('border-rose-500/60');
+        barTemp.className = 'bg-rose-500 h-full rounded-full transition-all duration-500';
+      } else {
+        tempBadge.textContent = 'SAFE';
+        tempBadge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400';
+        cardTemp.classList.remove('border-rose-500/60');
+        barTemp.className = 'bg-cyan-400 h-full rounded-full transition-all duration-500';
+      }
+
+      // Draw SVG Waveform Chart
+      const pts = container.history;
+      const minVal = Math.min(...pts) - 1.5;
+      const maxVal = Math.max(...pts) + 1.5;
+      const width = 360;
+      const height = 85;
+
+      const coords = pts.map((val, idx) => {
+        const x = (idx / (pts.length - 1)) * width;
+        const normalized = (val - minVal) / (maxVal - minVal || 1);
+        const y = height - normalized * (height - 15) - 5;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+
+      const linePath = `M ${coords.join(' L ')}`;
+      const areaPath = `${linePath} L ${width},${height} L 0,${height} Z`;
+
+      document.getElementById('chart-line').setAttribute('d', linePath);
+      document.getElementById('chart-area').setAttribute('d', areaPath);
+      document.getElementById('last-packet-time').textContent = `Packet: ${new Date().toLocaleTimeString()}`;
+    }
+
+    // Render Moving Vessels on Map
+    function renderMovingCargo() {
+      const layer = document.getElementById('moving-cargo-layer');
+      layer.innerHTML = movingVessels.map(v => {
+        const cx = v.x1 + (v.x2 - v.x1) * v.progress;
+        const cy = v.y1 + (v.y2 - v.y1) * v.progress;
+        return `
+          <g class="cursor-pointer" onclick="selectContainer('${v.id}')">
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${v.color}" stroke="#060a14" stroke-width="1.5" />
+            <rect x="${(cx - 26).toFixed(1)}" y="${(cy - 18).toFixed(1)}" width="52" height="13" rx="4" fill="#0f172a" stroke="${v.color}" stroke-width="0.8" />
+            <text x="${cx.toFixed(1)}" y="${(cy - 9).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="8" font-family="JetBrains Mono">${v.id}</text>
+          </g>
+        `;
+      }).join('');
+    }
+
+    // Append Cloud Edge Sync Log
+    function addCloudLog(msg, highlight = false) {
+      const logsEl = document.getElementById('cloud-logs');
+      const time = new Date().toTimeString().split(' ')[0];
+      const div = document.createElement('div');
+      div.className = highlight ? 'text-rose-400' : 'text-slate-300';
+      div.innerHTML = `<span class="text-slate-500">[${time}]</span> ${msg}`;
+      logsEl.prepend(div);
+      if (logsEl.children.length > 14) {
+        logsEl.lastElementChild.remove();
+      }
+    }
+
+    // Select Container Helper
+    window.selectContainer = function(id) {
+      selectedContainerId = id;
+      const selector = document.getElementById('container-selector');
+      if ([...selector.options].some(o => o.value === id)) {
+        selector.value = id;
+      }
+      updateSensorInspector();
+      renderShipmentsTable();
+    };
+
+    // ==========================================
+    // 3. LIVE TELEMETRY TICK ENGINE (EVERY 2s)
+    // ==========================================
+    function simulationTick() {
+      if (!isStreaming) return;
+
+      // Update latency & ingestion rate KPIs slightly
+      const latency = 21 + Math.floor(Math.random() * 8);
+      document.getElementById('kpi-latency').textContent = `${latency}ms`;
+
+      const msgRate = (18200 + Math.floor(Math.random() * 650)).toLocaleString();
+      document.getElementById('cloud-ingestion-rate').textContent = `${msgRate} messages/sec`;
+
+      // Update sensor telemetry slightly
+      shipments.forEach(s => {
+        const delta = (Math.random() - 0.48) * 0.25;
+        s.temp = Number((s.temp + delta).toFixed(1));
+        s.humidity = Math.min(95, Math.max(30, s.humidity + (Math.random() > 0.5 ? 1 : -1)));
+        s.vibration = Number(Math.max(0.05, s.vibration + (Math.random() - 0.5) * 0.04).toFixed(2));
+        s.history.push(s.temp);
+        if (s.history.length > 10) s.history.shift();
+      });
+
+      // Move cargo markers along routes
+      movingVessels.forEach(v => {
+        v.progress += 0.025;
+        if (v.progress > 1) v.progress = 0.05;
+      });
+
+      // Add live MQTT log
+      const randomShip = shipments[Math.floor(Math.random() * shipments.length)];
+      addCloudLog(`MQTT ${randomShip.device} → AWS IoT (${randomShip.temp}°C, ${randomShip.humidity}%)`);
+
+      updateSensorInspector();
+      renderShipmentsTable();
+      renderMovingCargo();
+    }
+
+    // ==========================================
+    // 4. EVENT LISTENERS & INTERACTIONS
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initial Render
+      renderShipmentsTable();
+      updateSensorInspector();
+      renderMovingCargo();
+      addCloudLog('Edge Gateway EG-ALX-01 TLS handshake verified');
+      addCloudLog('Azure Digital Twins graph synced (1,284 nodes)');
+      addCloudLog('MQTT Broker subscribed to topic fleet/+/telemetry');
+
+      // Start 2-second simulation loop
+      setInterval(simulationTick, 2000);
+
+      // Pause / Resume Live Stream Button
+      document.getElementById('toggle-stream-btn').addEventListener('click', () => {
+        isStreaming = !isStreaming;
+        const btnLabel = document.getElementById('stream-btn-label');
+        const icon = document.getElementById('stream-icon');
+        const statusText = document.getElementById('stream-status-text');
+        const streamDot = document.getElementById('stream-dot');
+
+        if (isStreaming) {
+          btnLabel.textContent = 'Pause Live Stream';
+          icon.className = 'fa-solid fa-pause text-cyan-400';
+          statusText.textContent = 'STREAMING';
+          streamDot.classList.add('animate-ping');
+          showToast('Telemetry Resumed', 'Live MQTT sensor streaming is active.');
+        } else {
+          btnLabel.textContent = 'Resume Live Stream';
+          icon.className = 'fa-solid fa-play text-emerald-400';
+          statusText.textContent = 'PAUSED';
+          streamDot.classList.remove('animate-ping');
+          showToast('Telemetry Paused', 'Live stream paused for manual inspection.');
+        }
+      });
+
+      // Simulate IoT Anomaly Button
+      document.getElementById('simulate-anomaly-btn').addEventListener('click', () => {
+        const target = shipments.find(s => s.id === 'SHP-9042');
+        target.temp = 11.4;
+        target.vibration = 0.86;
+        target.status = 'Temperature Alert';
+        target.history.push(11.4);
+        if (target.history.length > 10) target.history.shift();
+
+        activeAlertsCount++;
+        document.getElementById('alert-badge').textContent = activeAlertsCount;
+        document.getElementById('kpi-cold-chain').textContent = '97.9%';
+        document.getElementById('kpi-cold-status').textContent = '1 Excursion';
+        document.getElementById('kpi-cold-status').className = 'text-xs font-medium text-rose-400';
+
+        selectContainer('SHP-9042');
+        addCloudLog('ALERT: Cold-chain excursion on SHP-9042 (11.4°C > 8.0°C)!', true);
+        showToast('Cold Chain Anomaly Detected!', 'Container SHP-9042 exceeded 8.0°C threshold (11.4°C). Cloud alert triggered.', 'danger');
+      });
+
+      // Container Dropdown Selector
+      document.getElementById('container-selector').addEventListener('change', (e) => {
+        selectContainer(e.target.value);
+      });
+
+      // Map Hub Click Events
+      document.querySelectorAll('.hub-node').forEach(node => {
+        node.addEventListener('click', () => {
+          const hubKey = node.getAttribute('data-hub');
+          const info = hubsData[hubKey];
+          if (info) {
+            document.getElementById('selected-hub-title').textContent = info.name;
+            document.getElementById('hub-load').textContent = info.load;
+            document.getElementById('hub-containers').textContent = info.containers;
+            showToast('Edge Gateway Selected', `Inspecting ${info.name}`);
+          }
+        });
+      });
+
+      // Table Status Filter Buttons
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-btn').forEach(b => {
+            b.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+          });
+          btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500 text-slate-950 font-semibold transition';
+          currentFilter = btn.getAttribute('data-filter');
+          renderShipmentsTable();
+        });
+      });
+
+      // Table Search Input
+      document.getElementById('shipment-search').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderShipmentsTable();
+      });
+
+      // Sidebar Navigation Highlighting
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', () => {
+          document.querySelectorAll('.nav-item').forEach(nav => {
+            nav.className = 'nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition';
+          });
+          item.className = 'nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 transition';
+          
+          const label = item.querySelector('span').textContent;
+          document.getElementById('page-title').textContent = label;
+          
+          // Close mobile sidebar after selection
+          document.getElementById('sidebar').classList.add('-translate-x-full');
+        });
+      });
+
+      // Mobile Sidebar Open/Close
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.remove('-translate-x-full');
+      });
+      document.getElementById('close-sidebar-btn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+      });
+    });
+  </script>
+</body>
+</html>
